@@ -1,0 +1,1807 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ห้องแล็บจำลองเสมือนจริง 3 มิติ: ซะกาตสินค้าค้าขาย (زكاة عروض التجارة) - ชั้น ม.5</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --emerald-950: #022c22;
+      --emerald-900: #064e3b;
+      --emerald-800: #065f46;
+      --emerald-700: #047857;
+      --emerald-600: #059669;
+      --emerald-100: #d1fae5;
+      --emerald-50: #ecfdf5;
+      --gold-700: #b45309;
+      --gold-600: #d97706;
+      --gold-500: #f59e0b;
+      --gold-400: #fbbf24;
+      --gold-100: #fef3c7;
+      --cream-bg: #faf7f0;
+      --cream-surface: #fffdf9;
+      --border-warm: #e6dfd1;
+      --ink: #1c2421;
+      --muted: #5c6661;
+      --font-th: 'Prompt', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-ar: 'Scheherazade New', serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-th);
+      background-color: var(--cream-bg);
+      color: var(--ink);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    .ar-text {
+      font-family: var(--font-ar);
+      direction: rtl;
+      unicode-bidi: isolate;
+      line-height: 1.85;
+      font-size: 1.28em;
+      font-weight: 700;
+    }
+
+    .ar-block {
+      font-family: var(--font-ar);
+      direction: rtl;
+      text-align: right;
+      line-height: 1.95;
+      font-size: 1.35rem;
+    }
+
+    /* Subtle Islamic Geometric Header Pattern */
+    .islamic-header {
+      background: linear-gradient(135deg, var(--emerald-950) 0%, var(--emerald-800) 60%, #0a6c50 100%);
+      position: relative;
+      border-bottom: 3px solid var(--gold-500);
+    }
+
+    .islamic-header::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: 0.08;
+      pointer-events: none;
+      background-image: radial-gradient(circle at 20px 20px, #fbbf24 2px, transparent 2.5px),
+                        radial-gradient(circle at 0px 0px, #fbbf24 2px, transparent 2.5px);
+      background-size: 40px 40px;
+    }
+
+    .lab-card {
+      background: var(--cream-surface);
+      border: 1px solid var(--border-warm);
+      border-radius: 16px;
+      box-shadow: 0 4px 18px rgba(6, 78, 59, 0.06);
+    }
+
+    .station-tab {
+      transition: all 0.2s ease;
+      border: 1px solid rgba(251, 191, 36, 0.28);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ecfdf5;
+      cursor: pointer;
+    }
+
+    .station-tab:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(251, 191, 36, 0.65);
+    }
+
+    .station-tab.active {
+      background: linear-gradient(135deg, #fbbf24, #d97706);
+      color: #1c1917;
+      border-color: #fef3c7;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.35);
+    }
+
+    .station-tab:focus-visible,
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--gold-500);
+      outline-offset: 2px;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      height: 520px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #114235 0%, #05231b 100%);
+      border: 2px solid #d4c5a9;
+      box-shadow: inset 0 0 40px rgba(0,0,0,0.35), 0 8px 24px rgba(6, 78, 59, 0.12);
+    }
+
+    @media (max-width: 1023px) {
+      #canvas-container {
+        height: 390px;
+      }
+    }
+
+    @media (max-width: 639px) {
+      #canvas-container {
+        height: 320px;
+      }
+    }
+
+    .hud-chip {
+      background: rgba(2, 44, 34, 0.84);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fef3c7;
+    }
+
+    .hotspot-btn {
+      transition: all 0.18s ease;
+      border: 1px solid var(--border-warm);
+      background: #ffffff;
+    }
+
+    .hotspot-btn:hover {
+      border-color: var(--emerald-600);
+      background: var(--emerald-50);
+    }
+
+    .hotspot-btn.selected {
+      border-color: var(--gold-600);
+      background: linear-gradient(to right, #ecfdf5, #fef3c7);
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      accent-color: var(--emerald-700);
+      width: 100%;
+      cursor: pointer;
+    }
+
+    .choice-btn {
+      text-align: left;
+      transition: all 0.18s ease;
+      border: 1.5px solid var(--border-warm);
+      background: #ffffff;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      border-color: var(--emerald-600);
+      background: #f0fdf4;
+    }
+
+    .choice-btn.correct {
+      border-color: #059669;
+      background: #ecfdf5;
+      color: #064e3b;
+    }
+
+    .choice-btn.wrong {
+      border-color: #dc2626;
+      background: #fef2f2;
+      color: #7f1d1d;
+    }
+
+    /* Custom Scrollbar for inner panel */
+    .panel-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .panel-scroll::-webkit-scrollbar-track {
+      background: #f5f0e6;
+      border-radius: 8px;
+    }
+    .panel-scroll::-webkit-scrollbar-thumb {
+      background: #b8ab93;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header & Station Navigation -->
+  <header class="islamic-header text-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 relative z-10">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-400/20 text-amber-200 border border-amber-300/40">
+              ห้องแล็บเสมือนจริง 3 มิติ • ชั้นมัธยมศึกษาปีที่ 5
+            </span>
+            <span class="px-2.5 py-0.5 rounded-full text-xs bg-emerald-950/60 text-emerald-200 border border-emerald-400/30">
+              อ้างอิง: <span class="ar-text text-amber-200" lang="ar">تيسير الإقناع في حل ألفاظ أبي شجاع</span> (มัซฮับอัช-ชาฟิอีย์)
+            </span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight flex flex-wrap items-baseline gap-2.5">
+            <span>ซะกาตสินค้าค้าขาย</span>
+            <span class="ar-text text-amber-300 text-2xl sm:text-3xl font-bold" lang="ar">زَكَاةُ عُرُوضِ التِّجَارَةِ</span>
+          </h1>
+        </div>
+
+        <!-- 4 Learning Station Tabs -->
+        <nav aria-label="สถานีการเรียนรู้" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button type="button" onclick="switchStation(1)" id="tab-1" class="station-tab active rounded-xl px-3 py-2 text-xs sm:text-sm flex flex-col items-start">
+            <span class="opacity-80 text-[11px]">สถานีที่ 1</span>
+            <span class="truncate w-full text-left">สำรวจร้านค้า 3D</span>
+          </button>
+          <button type="button" onclick="switchStation(2)" id="tab-2" class="station-tab rounded-xl px-3 py-2 text-xs sm:text-sm flex flex-col items-start">
+            <span class="opacity-80 text-[11px]">สถานีที่ 2</span>
+            <span class="truncate w-full text-left">แล็บคัดกรองเงื่อนไข</span>
+          </button>
+          <button type="button" onclick="switchStation(3)" id="tab-3" class="station-tab rounded-xl px-3 py-2 text-xs sm:text-sm flex flex-col items-start">
+            <span class="opacity-80 text-[11px]">สถานีที่ 3</span>
+            <span class="truncate w-full text-left">จำลองประเมิน & คำนวณ</span>
+          </button>
+          <button type="button" onclick="switchStation(4)" id="tab-4" class="station-tab rounded-xl px-3 py-2 text-xs sm:text-sm flex flex-col items-start">
+            <span class="opacity-80 text-[11px]">สถานีที่ 4</span>
+            <span class="truncate w-full text-left">ภารกิจโจทย์ฟิกฮ์ ม.5</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- Left / Top Column: Interactive 3D Virtual Lab Viewport -->
+      <section class="lg:col-span-7 flex flex-col gap-3" aria-label="ฉากจำลองร้านค้า 3 มิติ">
+        <div id="canvas-container">
+          <!-- Top-Left Scene Badge -->
+          <div class="absolute top-3 left-3 z-10 flex flex-wrap items-center gap-2 pointer-events-none">
+            <div class="hud-chip px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-2 shadow">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+              <span id="scene-mode-label">สถานีที่ 1: โหมดสำรวจร้านค้าเสมือนจริง 360°</span>
+            </div>
+          </div>
+
+          <!-- Top-Right Camera Reset Button -->
+          <div class="absolute top-3 right-3 z-10 flex gap-1.5">
+            <button type="button" onclick="resetCameraForCurrentStation()" class="hud-chip hover:bg-emerald-900 px-3 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer">
+              รีเซ็ตมุมกล้อง 3D
+            </button>
+          </div>
+
+          <!-- Hover Tooltip inside 3D Canvas -->
+          <div id="object-tooltip" class="hidden absolute z-20 pointer-events-none px-3 py-1.5 rounded-lg bg-emerald-950/95 text-amber-200 border border-amber-400/60 text-xs shadow-lg">
+          </div>
+
+          <!-- Bottom Controls Hint & Live 3D Status Bar -->
+          <div class="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+            <div class="hud-chip px-3 py-1 rounded-lg text-[11px] opacity-90">
+              ลากเมาส์/นิ้วเพื่อหมุน 360° • เลื่อนลูกกลิ้งเพื่อซูม • คลิกวัตถุ 3D เพื่อดูข้อมูล
+            </div>
+            <div id="scene-live-pill" class="hud-chip px-3 py-1 rounded-lg text-xs font-medium text-emerald-200">
+              คลิกโซนวัตถุในร้านเพื่อศึกษาหลักฟิกฮ์
+            </div>
+          </div>
+
+          <!-- Fallback if WebGL fails -->
+          <div id="webgl-fallback" class="hidden absolute inset-0 flex items-center justify-center p-6 text-center text-amber-100 bg-emerald-950">
+            <div>
+              <p class="font-semibold text-lg mb-1">เบราว์เซอร์ไม่รองรับการแสดงผล WebGL 3D</p>
+              <p class="text-sm text-emerald-200">คุณยังสามารถเรียนรู้และใช้งานแผงจำลองการทดลองทั้ง 4 สถานีทางด้านขวาได้ครบถ้วน</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Interactive Zone Selector Bar (Syncs with 3D Raycasting) -->
+        <div class="lab-card p-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-emerald-900 uppercase tracking-wider">โซนวัตถุหลักในห้องแล็บ 3 มิติ (คลิกเพื่อโฟกัสกล้อง & ดูรายละเอียด)</span>
+            <span class="text-xs text-stone-500 ar-text" lang="ar">أركان المعمل الافتراضي</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button type="button" onclick="focusZone('goods')" id="zone-btn-goods" class="hotspot-btn selected rounded-xl p-2.5 text-left text-xs">
+              <div class="font-semibold text-emerald-950">1. ชั้นวางสินค้า</div>
+              <div class="ar-text text-amber-700 text-sm" lang="ar">عروض التجارة</div>
+            </button>
+            <button type="button" onclick="focusZone('scale')" id="zone-btn-scale" class="hotspot-btn rounded-xl p-2.5 text-left text-xs">
+              <div class="font-semibold text-emerald-950">2. ตาชั่ง & นิศอบ</div>
+              <div class="ar-text text-amber-700 text-sm" lang="ar">ميزان النصاب</div>
+            </button>
+            <button type="button" onclick="focusZone('calendar')" id="zone-btn-calendar" class="hotspot-btn rounded-xl p-2.5 text-left text-xs">
+              <div class="font-semibold text-emerald-950">3. ปฏิทินจันทรคติ</div>
+              <div class="ar-text text-amber-700 text-sm" lang="ar">دائرة الحول</div>
+            </button>
+            <button type="button" onclick="focusZone('counter')" id="zone-btn-counter" class="hotspot-btn rounded-xl p-2.5 text-left text-xs">
+              <div class="font-semibold text-emerald-950">4. เคาน์เตอร์ปลายปี</div>
+              <div class="ar-text text-amber-700 text-sm" lang="ar">محطة التقويم</div>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right / Bottom Column: Dynamic Station Panel -->
+      <section class="lg:col-span-5" aria-live="polite">
+
+        <!-- ==================== STATION 1: EXPLORE MODE ==================== -->
+        <div id="station-1" class="station-panel lab-card p-5 space-y-4">
+          <div class="border-b border-stone-200 pb-3 flex items-start justify-between gap-2">
+            <div>
+              <span class="text-xs font-semibold text-emerald-700">สถานีที่ 1 • Explore Mode</span>
+              <h2 class="text-lg font-bold text-emerald-950">สำรวจร้านค้า 3D และฐานความรู้ฟิกฮ์</h2>
+            </div>
+            <span class="ar-text text-amber-700 text-xl" lang="ar">استكشاف الأحكام</span>
+          </div>
+
+          <!-- Dynamic Info Card populated by clicking 3D objects or zone buttons -->
+          <div id="explore-info-card" class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-4 space-y-3">
+            <!-- Populated via JS -->
+          </div>
+
+          <!-- Summary Accordion / Reference of the 6 Conditions -->
+          <div class="rounded-xl border border-amber-200 bg-amber-50/50 p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-emerald-950">สรุปเงื่อนไขวายิบซะกาตสินค้าค้าขาย 6 ประการ</h3>
+              <span class="ar-text text-amber-800 text-base" lang="ar">شروط وجوب زكاة التجارة</span>
+            </div>
+            <p class="text-xs text-stone-600">
+              ใช้เงื่อนไขเดียวกับซะกาตเงินตรา (<span class="ar-text" lang="ar">الأثمان</span>) 5 ประการ และเพิ่มเงื่อนไขเฉพาะของการค้าอีก 1 ประการ:
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <div class="bg-white p-2.5 rounded-lg border border-stone-200">
+                <span class="font-semibold text-emerald-800">1. อัล-อิสลาม</span> (<span class="ar-text text-amber-800" lang="ar">الإسلام</span>)
+                <p class="text-stone-600 mt-0.5">ผู้ครอบครองต้องเป็นมุสลิม</p>
+              </div>
+              <div class="bg-white p-2.5 rounded-lg border border-stone-200">
+                <span class="font-semibold text-emerald-800">2. อัล-ฮุรรียะฮ์</span> (<span class="ar-text text-amber-800" lang="ar">الحرية</span>)
+                <p class="text-stone-600 mt-0.5">เป็นไท (ไม่ใช่ทาส)</p>
+              </div>
+              <div class="bg-white p-2.5 rounded-lg border border-stone-200">
+                <span class="font-semibold text-emerald-800">3. อัล-มิลกุตตาม</span> (<span class="ar-text text-amber-800" lang="ar">الملك التام</span>)
+                <p class="text-stone-600 mt-0.5">มีกรรมสิทธิ์สมบูรณ์ในทรัพย์สิน</p>
+              </div>
+              <div class="bg-white p-2.5 rounded-lg border border-stone-200">
+                <span class="font-semibold text-emerald-800">4. อัน-นิศอบ</span> (<span class="ar-text text-amber-800" lang="ar">النصاب</span>)
+                <p class="text-stone-600 mt-0.5">มูลค่าถึงพิกัดนิศอบเมื่อครบรอบปี</p>
+              </div>
+              <div class="bg-white p-2.5 rounded-lg border border-stone-200 sm:col-span-2">
+                <span class="font-semibold text-emerald-800">5. อัล-เฮาล์</span> (<span class="ar-text text-amber-800" lang="ar">الحول</span>)
+                <p class="text-stone-600 mt-0.5">ครบรอบปีจันทรคติ (12 เดือน) หากระหว่างปีเปลี่ยนเจตนาเป็นของใช้ส่วนตัว (<span class="ar-text" lang="ar">القنية</span>) รอบปีจะขาดลงทันที</p>
+              </div>
+              <div class="bg-white p-2.5 rounded-lg border border-amber-300 sm:col-span-2">
+                <span class="font-semibold text-amber-900">6. ได้มาด้วยสัญญาแลกเปลี่ยนที่มีค่าตอบแทน พร้อมตั้งเจตนาค้าขาย</span>
+                <div class="ar-text text-amber-800 text-sm" lang="ar">التملك بمعاوضة مع نية التجارة حال التملك</div>
+                <p class="text-stone-600 mt-0.5">
+                  เช่น ซื้อมา, ได้เป็นสินสอด (<span class="ar-text" lang="ar">مهر</span>), หรือค่าตอบแทนการหย่า (<span class="ar-text" lang="ar">عوض خلع</span>) พร้อมตั้งเจตนาค้าขายขณะทำสัญญา หากได้มาโดยไม่มีค่าตอบแทน เช่น ของขวัญ (<span class="ar-text" lang="ar">هبة</span>), มรดก (<span class="ar-text" lang="ar">إرث</span>), พินัยกรรม (<span class="ar-text" lang="ar">وصية</span>) จะไม่นับเป็นสินค้าซะกาตจนกว่าจะนำไปแลกเปลี่ยนหมุนเวียนใหม่ด้วยเจตนาค้าขาย (ไม่ต้องตั้งเจตนาซ้ำทุกครั้งที่หมุนเวียนสินค้าในรอบปีเดิม)
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== STATION 2: CONDITION FILTER EXPERIMENT ==================== -->
+        <div id="station-2" class="station-panel hidden lab-card p-5 space-y-4">
+          <div class="border-b border-stone-200 pb-3 flex items-start justify-between gap-2">
+            <div>
+              <span class="text-xs font-semibold text-emerald-700">สถานีที่ 2 • Condition Filter Experiment</span>
+              <h2 class="text-lg font-bold text-emerald-950">แล็บคัดกรองเงื่อนไขสินค้าบนสายพาน 3D</h2>
+            </div>
+            <span class="ar-text text-amber-700 text-xl" lang="ar">مختبر الفرز</span>
+          </div>
+
+          <p class="text-xs text-stone-600">
+            ทดลองปรับตัวแปรทั้ง 3 ด้านของกล่องสินค้าบนสายพาน แล้วกดปุ่ม <strong>"ทดสอบในแล็บ"</strong> เพื่อสังเกตการคัดแยกสินค้าและวิเคราะห์ผลตามหลักฟิกฮ์มัซฮับอัช-ชาฟิอีย์
+          </p>
+
+          <div class="space-y-3">
+            <!-- (ก) ที่มาของทรัพย์สิน -->
+            <div>
+              <label for="exp-origin" class="block text-xs font-semibold text-emerald-950 mb-1">
+                (ก) ที่มาของทรัพย์สิน (<span class="ar-text text-amber-800" lang="ar">سبب التملك</span>)
+              </label>
+              <select id="exp-origin" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-800">
+                <option value="buy">ซื้อมาขายด้วยสัญญาซื้อขาย (شراء - มีค่าตอบแทน معاوضة)</option>
+                <option value="mahr">ได้รับเป็นสินสอด / ค่าตอบแทนคุลอ์ (مهر / عوض خلع - มีค่าตอบแทน معاوضة)</option>
+                <option value="inheritance">ได้รับมรดก (إرث - ไม่มีค่าตอบแทน غير معاوضة)</option>
+                <option value="gift">ได้รับของขวัญโดยเสน่หา (هبة بلا ثواب - ไม่มีค่าตอบแทน غير معاوضة)</option>
+              </select>
+            </div>
+
+            <!-- (ข) เจตนาขณะครอบครอง -->
+            <div>
+              <label for="exp-intent" class="block text-xs font-semibold text-emerald-950 mb-1">
+                (ข) เจตนาขณะทำสัญญาครอบครอง (<span class="ar-text text-amber-800" lang="ar">النية حال التملك</span>)
+              </label>
+              <select id="exp-intent" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-800">
+                <option value="trade">ตั้งเจตนาค้าขายขณะได้ครอบครอง (نية التجارة حال التملك)</option>
+                <option value="personal">ตั้งใจเก็บไว้ใช้ส่วนตัว (القنية)</option>
+                <option value="later">ตอนได้มาไม่ได้ตั้งเจตนาค้าขาย เพิ่งมาเปลี่ยนใจอยากขายทีหลัง</option>
+              </select>
+            </div>
+
+            <!-- (ค) เหตุการณ์ระหว่างปี -->
+            <div>
+              <label for="exp-event" class="block text-xs font-semibold text-emerald-950 mb-1">
+                (ค) เหตุการณ์ระหว่างรอบปี (<span class="ar-text text-amber-800" lang="ar">أثناء الحول</span>)
+              </label>
+              <select id="exp-event" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-800">
+                <option value="complete">ค้าขายหมุนเวียนต่อเนื่องจนครบรอบปีจันทรคติ (تمام الحول)</option>
+                <option value="switch_personal">เปลี่ยนใจนำสินค้ามาเก็บไว้ใช้เองกลางปี (نوى القنية)</option>
+              </select>
+            </div>
+
+            <button type="button" onclick="runConveyorExperiment()" class="w-full py-2.5 px-4 rounded-xl font-semibold text-sm text-white bg-emerald-800 hover:bg-emerald-700 active:bg-emerald-900 shadow transition flex items-center justify-center gap-2 cursor-pointer">
+              <span>ทดสอบในแล็บ (เดินสายพานคัดแยก 3D)</span>
+            </button>
+          </div>
+
+          <!-- Experiment Result Output -->
+          <div id="exp-result-box" class="rounded-xl border border-stone-200 bg-stone-50 p-4 space-y-2">
+            <div class="text-xs text-stone-500 text-center py-2">
+              ตั้งค่าตัวแปรด้านบน แล้วกด <strong>"ทดสอบในแล็บ"</strong> เพื่อดูผลการคัดแยกกล่องสินค้า 3D และคำอธิบายเหตุผลทางฟิกฮ์
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== STATION 3: VALUATION & ZAKAT SIMULATOR ==================== -->
+        <div id="station-3" class="station-panel hidden lab-card p-5 space-y-4">
+          <div class="border-b border-stone-200 pb-3 flex items-start justify-between gap-2">
+            <div>
+              <span class="text-xs font-semibold text-emerald-700">สถานีที่ 3 • Valuation & Zakat Simulator</span>
+              <h2 class="text-lg font-bold text-emerald-950">เครื่องจำลองการประเมินราคาและคำนวณซะกาตปลายปี</h2>
+            </div>
+            <span class="ar-text text-amber-700 text-xl" lang="ar">التقويم عند آخر الحول</span>
+          </div>
+
+          <!-- Control Panel -->
+          <div class="space-y-3.5">
+            <!-- Gold Price Input -->
+            <div class="bg-amber-50/60 border border-amber-200 rounded-xl p-3">
+              <div class="flex items-center justify-between text-xs mb-1">
+                <label for="sim-gold-price" class="font-semibold text-emerald-950">
+                  ราคาทองคำบริสุทธิ์สมมติ (บาท/กรัม)
+                </label>
+                <span class="text-[11px] px-2 py-0.5 rounded bg-amber-100 text-amber-900">ปรับค่าทดลองได้</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <input type="range" id="sim-gold-slider" min="1500" max="5000" step="50" value="3000" oninput="syncGoldInput(this.value)">
+                <input type="number" id="sim-gold-price" min="500" max="20000" step="50" value="3000" oninput="syncGoldInput(this.value)" class="w-28 rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-right text-sm font-semibold text-emerald-950">
+              </div>
+              <div class="mt-2 flex flex-wrap items-center justify-between text-xs text-stone-700 pt-1.5 border-t border-amber-200/70">
+                <span>พิกัดนิศอบทองคำ 20 มิษกอล (<span class="ar-text" lang="ar">٢٠ مثقالًا</span> = <strong>85 กรัม</strong>):</span>
+                <strong id="nisab-baht-display" class="text-amber-800 text-sm">255,000 บาท</strong>
+              </div>
+              <div class="text-[11px] text-stone-500 mt-0.5">
+                *หมายเหตุตามตำรา: นิศอบแร่เงิน (<span class="ar-text" lang="ar">الورق</span>) = 200 ดิรฮัม (<span class="ar-text" lang="ar">٢٠٠ درهم</span> = 5 อูกิยะฮ์ ≈ 595 กรัม)
+              </div>
+            </div>
+
+            <!-- Capital Acquisition Method -->
+            <div>
+              <label for="sim-capital-mode" class="block text-xs font-semibold text-emerald-950 mb-1">
+                วิธีการได้มาของทุนตั้งต้น (<span class="ar-text text-amber-800" lang="ar">بمَ مُلِكَ أصلُ التجارة</span>)
+              </label>
+              <select id="sim-capital-mode" onchange="updateSimulator()" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs sm:text-sm text-stone-800">
+                <option value="currency_nisab">ซื้อด้วยเงินตราในยอดที่ "ถึงพิกัดนิศอบ" (แม้ซื้อติดหนี้ في ذمته)</option>
+                <option value="currency_below">ซื้อด้วยเงินตราที่ "ต่ำกว่าพิกัดนิศอบ" (دون نصاب)</option>
+                <option value="barter">แลกเปลี่ยนด้วยสินค้าอื่น (عَرْض) / สินสอด (مهر) / คุลอ์ (خلع)</option>
+              </select>
+              <!-- Dynamic Valuation Rule Banner -->
+              <div id="valuation-rule-box" class="mt-2 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-950">
+              </div>
+            </div>
+
+            <!-- End of Year Inventory Value -->
+            <div class="bg-white border border-stone-200 rounded-xl p-3">
+              <div class="flex items-center justify-between text-xs mb-1">
+                <label for="sim-inventory-val" class="font-semibold text-emerald-950">
+                  มูลค่าสินค้าคงเหลือ ณ วันครบรอบปี (<span class="ar-text text-amber-800" lang="ar">آخر الحول</span>)
+                </label>
+                <span class="text-stone-500">หน่วย: บาท</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <input type="range" id="sim-inv-slider" min="0" max="800000" step="5000" value="320000" oninput="syncInvInput(this.value)">
+                <input type="number" id="sim-inventory-val" min="0" max="50000000" step="1000" value="320000" oninput="syncInvInput(this.value)" class="w-32 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-right text-sm font-semibold text-emerald-950">
+              </div>
+            </div>
+          </div>
+
+          <!-- Real-time Zakat Calculation Result Card -->
+          <div id="sim-result-card" class="rounded-xl p-4 border space-y-3">
+            <!-- Populated by updateSimulator() -->
+          </div>
+
+          <!-- Interactive Payment Mode Test Buttons -->
+          <div id="payment-actions" class="space-y-2">
+            <div class="text-xs font-semibold text-stone-700">ทดลองเลือกวิธีชำระซะกาต (<span class="ar-text text-amber-800" lang="ar">كيفية الإخراج</span>):</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button type="button" onclick="testPaymentMethod('cash')" class="py-2 px-3 rounded-xl text-xs font-semibold bg-emerald-800 text-white hover:bg-emerald-700 transition cursor-pointer">
+                จ่ายเป็นตัวเงินตามมูลค่า (من القيمة)
+              </button>
+              <button type="button" onclick="testPaymentMethod('goods')" class="py-2 px-3 rounded-xl text-xs font-semibold bg-amber-100 text-amber-950 border border-amber-400 hover:bg-amber-200 transition cursor-pointer">
+                จ่ายเป็นตัวสินค้า (من عين العروض)
+              </button>
+            </div>
+            <div id="payment-feedback" class="hidden rounded-xl p-3 text-xs border"></div>
+          </div>
+        </div>
+
+        <!-- ==================== STATION 4: GAMIFIED CASE STUDIES ==================== -->
+        <div id="station-4" class="station-panel hidden lab-card p-5 space-y-4">
+          <div class="border-b border-stone-200 pb-3 flex items-start justify-between gap-2">
+            <div>
+              <span class="text-xs font-semibold text-emerald-700">สถานีที่ 4 • Gamified Case Studies</span>
+              <h2 class="text-lg font-bold text-emerald-950">ภารกิจพิชิตโจทย์ฟิกฮ์ ม.5 (5 สถานการณ์)</h2>
+            </div>
+            <div class="text-right">
+              <span class="inline-block px-2.5 py-1 rounded-lg bg-emerald-900 text-amber-300 text-xs font-bold" id="quiz-score-badge">
+                คะแนน: 0 / 5
+              </span>
+            </div>
+          </div>
+
+          <!-- Quiz Container -->
+          <div id="quiz-active-area" class="space-y-3.5">
+            <div class="flex items-center justify-between text-xs text-stone-500">
+              <span id="quiz-progress-text">ข้อที่ 1 จาก 5</span>
+              <div class="w-36 h-2 bg-stone-200 rounded-full overflow-hidden">
+                <div id="quiz-progress-bar" class="h-full bg-emerald-700 transition-all duration-300" style="width: 20%;"></div>
+              </div>
+            </div>
+
+            <div id="quiz-question-box" class="rounded-xl bg-emerald-50/60 border border-emerald-200 p-3.5 text-sm text-emerald-950 font-medium leading-relaxed">
+            </div>
+
+            <div id="quiz-options-list" class="space-y-2">
+            </div>
+
+            <div id="quiz-explanation-box" class="hidden rounded-xl p-3.5 text-xs space-y-1.5 border">
+            </div>
+
+            <div class="flex justify-end">
+              <button type="button" id="quiz-next-btn" onclick="nextQuizQuestion()" class="hidden py-2 px-4 rounded-xl text-xs font-semibold bg-emerald-800 text-white hover:bg-emerald-700 transition cursor-pointer">
+                ข้อถัดไป →
+              </button>
+            </div>
+          </div>
+
+          <!-- Quiz Summary Screen -->
+          <div id="quiz-summary-area" class="hidden text-center py-4 space-y-4">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-amber-100 border-2 border-amber-400 text-amber-800 text-2xl font-bold" id="final-score-circle">
+              5/5
+            </div>
+            <div>
+              <h3 class="text-lg font-bold text-emerald-950" id="final-Summary-title">สรุปผลการทดลองภารกิจฟิกฮ์ ม.5</h3>
+              <p class="text-xs text-stone-600 mt-1" id="final-summary-desc"></p>
+            </div>
+            <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-left text-xs space-y-1.5 text-emerald-950">
+              <div class="font-bold text-emerald-900 mb-1">หัวใจสำคัญจากตำรา <span class="ar-text text-amber-800" lang="ar">تيسير الإقناع</span>:</div>
+              <p>• <strong>นิยาม:</strong> หมุนเวียนทรัพย์สินด้วยการแลกเปลี่ยนที่มีค่าตอบแทน (<span class="ar-text" lang="ar">معاوضة</span>) เพื่อมุ่งหวังกำไร (<span class="ar-text" lang="ar">لغرض الربح</span>)</p>
+              <p>• <strong>เงื่อนไขเฉพาะ:</strong> ต้องได้มาแบบมีค่าตอบแทน + ตั้งเจตนาค้าขายขณะได้ครอบครอง (<span class="ar-text" lang="ar">حال التملك</span>)</p>
+              <p>• <strong>การประเมินปลายปี:</strong> ประเมินเมื่อสิ้นรอบปี (<span class="ar-text" lang="ar">آخر الحول</span>) และจ่ายซะกาต <span class="ar-text" lang="ar">ربع العشر</span> (2.5%) ออกเป็นตัวเงินตามมูลค่า (<span class="ar-text" lang="ar">من القيمة</span>) เท่านั้น</p>
+            </div>
+            <button type="button" onclick="restartQuiz()" class="py-2.5 px-5 rounded-xl text-xs font-semibold bg-emerald-800 text-white hover:bg-emerald-700 transition cursor-pointer">
+              ทำภารกิจใหม่อีกครั้ง
+            </button>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. KNOWLEDGE BASE (Strictly from تيسير الإقناع في حل ألفاظ أبي شجاع)
+    // =========================================================================
+    const ZONE_KNOWLEDGE = {
+      goods: {
+        badge: 'โซนที่ 1 • สินค้าค้าขาย',
+        title: 'ชั้นวางสินค้าค้าขาย (ม้วนผ้า / อิเล็กทรอนิกส์ / เกษตรแปรรูป)',
+        arabicTitle: 'عُرُوضُ التِّجَارَةِ وَالْبَزُّ',
+        arabicQuote: '«فِي الإِبِلِ صَدَقَتُهَا وَفِي الغَنَمِ صَدَقَتُهَا وَفِي البَزِّ صَدَقَتُهُ» — وهي تقليب المال بمعاوضة لغرض الربح',
+        statusTag: 'สถานะตัวอย่างบนชั้น: ซื้อมาขาย (شراء) + ตั้งเจตนาค้าขาย (نية التجارة)',
+        points: [
+          'คำว่า عُرُوض (อุรูฎ) เป็นพหูพจน์ของ عَرْض หมายถึง ทรัพย์สินทุกชนิดนอกเหนือจากทองคำและแร่เงิน (النقدين)',
+          'ซะกาตการค้า คือ การหมุนเวียนทรัพย์สินด้วยสัญญาแลกเปลี่ยนที่มีค่าตอบแทน (معاوضة) เพื่อมุ่งหวังกำไร (لغرض الربح) เช่น ผ้าและเสื้อผ้าของพ่อค้าผ้า (البزاز) อุปกรณ์อิเล็กทรอนิกส์ หรือสินค้าแปรรูป',
+          'ต้องตั้งเจตนาค้าขาย (نية التجارة) ณ ขณะทำสัญญาได้ครอบครอง เพื่อแยกแยะออกจากการเก็บไว้ใช้สอยส่วนตัว (القنية) และไม่ต้องตั้งเจตนาซ้ำในทุกครั้งที่ขายหมุนเวียน เว้นแต่จะเปลี่ยนใจเก็บไว้ใช้เอง'
+        ]
+      },
+      scale: {
+        badge: 'โซนที่ 2 • เกณฑ์พิกัดนิศอบ',
+        title: 'ตาชั่งพิกัดนิศอบทองคำและแร่เงิน 3D',
+        arabicTitle: 'مِيزَانُ النِّصَابِ (الذَّهَبُ وَالْوَرِقُ)',
+        arabicQuote: 'نصاب الذهب عشرون مثقالًا خالصًا (٨٥ جرامًا)، ونصاب الورق مائتا درهم (٥٩٥ جرامًا تقريبًا)',
+        statusTag: 'พิกัดนิศอบ: ทองคำบริสุทธิ์ 20 มิษกอล (85 กรัม) | แร่เงิน 200 ดิรฮัม (595 กรัม)',
+        points: [
+          'ซะกาตสินค้าค้าขายใช้พิกัดนิศอบเดียวกับซะกาตเงินตรา (الأثمان) คือ ทองคำและแร่เงิน',
+          'พิกัดนิศอบทองคำบริสุทธิ์ = 20 มิษกอล (عشرون مثقالًا) โดย 1 มิษกอลเท่ากับ 4.25 กรัม รวมเป็น 85 กรัม',
+          'พิกัดนิศอบแร่เงินบริสุทธิ์ (الورق) = 200 ดิรฮัม หรือ 5 อูกิยะฮ์ (ประมาณ 595 กรัม) โดยพิจารณาว่ามูลค่าสินค้าถึงนิศอบหรือไม่ ณ วันสิ้นสุดรอบปี (عند آخر الحول)'
+        ]
+      },
+      calendar: {
+        badge: 'โซนที่ 3 • รอบปีจันทรคติ',
+        title: 'ปฏิทินจันทรคติ 12 เดือน (การนับรอบปีซะกาต)',
+        arabicTitle: 'الْحَوْلُ الْقَمَرِيُّ وَانْقِطَاعُهُ',
+        arabicQuote: 'ولا يجب تجديدها في كل تصرف بل تستمر ما لم ينو القنية، فإن نواها انقطع الحول',
+        statusTag: 'รอบปีซะกาต: นับครบ 12 เดือนทางจันทรคติ (ฮิจญ์เราะฮ์ศักราช)',
+        points: [
+          'เงื่อนไขสำคัญคือ สินค้าค้าขายนั้นต้องหมุนเวียนจนครบรอบปีจันทรคติ (الحول = 12 เดือน)',
+          'หากในระหว่างปี เจ้าของเปลี่ยนเจตนาให้นำสินค้าไปเก็บไว้ใช้ส่วนตัว (نوى القنية) รอบปีซะกาตจะขาดลงทันที (انقطع الحول) หากอยากนำกลับมาขายใหม่ต้องทำสัญญาแลกเปลี่ยนพร้อมตั้งเจตนาใหม่',
+          'เช่นเดียวกัน หากระหว่างปีได้ขายสินค้าทั้งหมดเปลี่ยนเป็นเงินสดที่ถือครองอยู่ซึ่งมีมูลค่าต่ำกว่านิศอบ รอบปีก็จะขาดลงเช่นกัน'
+        ]
+      },
+      counter: {
+        badge: 'โซนที่ 4 • เคาน์เตอร์ประเมินราคาปลายปี',
+        title: 'สถานีประเมินราคาสิ้นรอบปีและอัตราซะกาต 2.5%',
+        arabicTitle: 'مَحَطَّةُ التَّقْوِيمِ وَإِخْرَاجِ رُبْعِ الْعُشْرِ',
+        arabicQuote: 'وتقوم عروض التجارة عند آخر الحول بما اشتريت به ... ويخرج من قيمته ربع العشر لا من العروض',
+        statusTag: 'อัตราซะกาต: เศษหนึ่งส่วนสี่ของหนึ่งในสิบ (ربع العشر = 2.5%) จ่ายเป็นตัวเงินเท่านั้น',
+        points: [
+          'กรณีที่ 1: หากซื้อสินค้ามาด้วยเงินตราในยอดที่ "ถึงพิกัดนิศอบ" (แม้ซื้อแบบติดหนี้ في ذمته) ให้ประเมินราคาปลายปีด้วย "ชนิดสกุลเงินที่ใช้ซื้อมานั้น" (بما اشتريت به)',
+          'กรณีที่ 2: หากได้มาด้วยสิ่งที่ไม่ใช่เงินตรา (เช่น แลกสินค้า عَرْض, สินสอด مهر, คุลอ์ خلع) หรือซื้อด้วยเงินตราที่ "ต่ำกว่าพิกัดนิศอบ" ให้ประเมินด้วย "สกุลเงินหลักของบ้านเมืองนั้น" (بنقد البلد الغالب)',
+          'การจ่ายซะกาต: วายิบต้องจ่ายอัตรา ربع العشر (2.5%) ออกเป็น "ตัวเงินตามมูลค่า (من القيمة)" เท่านั้น ไม่อนุญาตให้หยิบตัวสินค้า (عين العروض) ไปจ่ายโดยตรง'
+        ]
+      }
+    };
+
+    const QUIZ_QUESTIONS = [
+      {
+        q: 'ข้อ 1: นายอะห์มัดเป็นพ่อค้าผ้า (البزاز) ใช้เงินสดที่ถึงพิกัดนิศอบซื้อผ้าม้วนมาไว้ในร้านพร้อมตั้งเจตนาค้าขาย (نية التجارة) ขณะทำสัญญาซื้อ เมื่อครบ 1 ปีจันทรคติ (آخر الحول) มูลค่าผ้าคงเหลือประเมินได้ 300,000 บาท (สูงกว่านิศอบทองคำ 85 กรัม) นายอะห์มัดต้องปฏิบัติอย่างไร?',
+        options: [
+          'จ่ายซะกาตอัตรา 2.5% (ربع العشر) เป็นเงินสด 7,500 บาท ตามมูลค่าที่ประเมินได้',
+          'ตัดผ้าม้วนที่มีมูลค่า 7,500 บาท ส่งมอบให้ผู้ยากจนโดยตรงแทนเงินสด',
+          'ไม่ต้องจ่ายซะกาต เพราะผ้าไม่ใช่ทองคำหรือแร่เงิน',
+          'จ่ายซะกาตอัตรา 5% ของกำไรสุทธิเฉพาะส่วนที่ขายออกไปแล้วเท่านั้น'
+        ],
+        answer: 0,
+        explanation: 'ถูกต้องตามมัซฮับอัช-ชาฟิอีย์: สินค้าผ้า (البز) ที่ได้มาด้วยการซื้อขาย (معاوضة) พร้อมเจตนาค้าขายและครบรอบปีจนถึงพิกัดนิศอบ วายิบต้องจ่ายซะกาต ربع العشر (2.5% = 7,500 บาท) ออกเป็นตัวเงินตามมูลค่า (من القيمة) เท่านั้น'
+      },
+      {
+        q: 'ข้อ 2: นางสาวมารียะฮ์ได้รับ "มรดก (إرث)" จากบิดาเป็นสินค้าเครื่องใช้ไฟฟ้าในร้านรวมมูลค่า 400,000 บาท ทันทีที่ได้รับมรดกเธอตั้งใจว่าจะวางขายเอากำไรต่อไปจนเวลาผ่านไปครบ 1 ปีโดยยังไม่ได้หมุนเวียนซื้อล็อตใหม่ สินค้ามรดกชุดเดิมนี้วายิบต้องจ่ายซะกาตการค้าหรือไม่?',
+        options: [
+          'วายิบต้องจ่าย 2.5% ทันทีเมื่อครบปี เพราะมูลค่าเกินพิกัดนิศอบ 85 กรัม',
+          'ไม่วายิบซะกาตการค้า เพราะได้กรรมสิทธิ์มาโดยไม่มีค่าตอบแทน (بغير معاوضة) คือมรดก',
+          'วายิบต้องจ่ายครึ่งหนึ่ง คือ 1.25% เพราะเป็นทรัพย์มรดก',
+          'วายิบต้องจ่ายเป็นตัวเครื่องใช้ไฟฟ้าแทนเงินสด'
+        ],
+        answer: 1,
+        explanation: 'อ้างอิงตำรา تيسير الإقناع (หน้า 287): เงื่อนไขที่ 6 ของซะกาตการค้าคือ ต้องได้กรรมสิทธิ์มาด้วยสัญญาแลกเปลี่ยนที่มีค่าตอบแทน (تملك بمعاوضة) เท่านั้น ทรัพย์ที่ได้มาทางมรดก (إرث) ของขวัญ (هبة) หรือพินัยกรรม (وصية) จึงไม่มีซะกาตการค้าจนกว่าจะนำไปแลกเปลี่ยนหมุนเวียนใหม่ด้วยเจตนาค้าขาย'
+      },
+      {
+        q: 'ข้อ 3: นายฟาริดเริ่มลงทุนซื้อสินค้าเกษตรแปรรูปเพื่อค้าขายด้วยเงินสดเพียง 100,000 บาท (ต่ำกว่าพิกัดนิศอบทองคำซึ่งอยู่ที่ 255,000 บาท) แต่เมื่อค้าขายหมุนเวียนจนถึงวันสิ้นรอบปี (آخر الحول) สินค้าคงเหลือในร้านกลับมีมูลค่าพุ่งขึ้นเป็น 280,000 บาท ข้อใดกล่าวถูกต้อง?',
+        options: [
+          'ไม่ต้องจ่ายซะกาต เพราะตอนเริ่มซื้อสินค้าครั้งแรกเงินทุนต่ำกว่าพิกัดนิศอบ',
+          'ต้องเริ่มนับรอบปีใหม่ตั้งแต่วันที่มูลค่าแตะ 255,000 บาทเป็นต้นไปอีก 12 เดือน',
+          'ประเมินมูลค่าปลายปีด้วยสกุลเงินหลักของเมือง (بنقد البلد الغالب) และวายิบต้องจ่ายซะกาต 2.5% (7,000 บาท)',
+          'จ่ายซะกาตเฉพาะส่วนต่างที่เกินจากทุนตั้งต้นเท่านั้น'
+        ],
+        answer: 2,
+        explanation: 'อ้างอิงตำรา تيسير الإقناع (หน้า 297): หากซื้อสินค้ามาด้วยเงินที่ต่ำกว่านิศอบ (دون نصاب) ให้ประเมินราคาสินค้าเมื่อสิ้นรอบปีด้วยสกุลเงินหลักของบ้านเมือง (نقد البلد الغالب) และเมื่อมูลค่าปลายปีถึงนิศอบ (280,000 >= 255,000 บาท) จึงวายิบต้องจ่ายซะกาต 2.5% เป็นเงิน 7,000 บาท'
+      },
+      {
+        q: 'ข้อ 4: นายซามีรซื้อคอมพิวเตอร์มา 8 เครื่องเพื่อขายเอากำไร พอถึงเดือนที่ 7 ของรอบปี เขาเปลี่ยนใจนำคอมพิวเตอร์ทั้งหมดมาตั้งใช้งานเองในสำนักงานส่วนตัว (نوى القنية) ผลทางฟิกฮ์จะเป็นอย่างไร?',
+        options: [
+          'รอบปีซะกาตยังคงเดินหน้าต่อไปจนครบ 12 เดือนตามปกติ',
+          'รอบปีซะกาตขาดลงทันที (انقطع الحول) และพ้นสภาพจากการเป็นสินค้าซะกาต',
+          'ต้องจ่ายซะกาตตามสัดส่วน 7 เดือนที่ผ่านมา',
+          'ต้องบริจาคคอมพิวเตอร์ 1 เครื่องเป็นค่าปรับการเปลี่ยนเจตนา'
+        ],
+        answer: 1,
+        explanation: 'อ้างอิงตำรา تيسير الإقناع (หน้า 287): เจตนาค้าขายจะคงอยู่ต่อเนื่องตราบใดที่ไม่ตั้งใจเปลี่ยนเป็นของใช้ส่วนตัว (القنية) หากตั้งเจตนาเปลี่ยนเป็นของใช้ส่วนตัว (فإن نواها انقطع الحول) รอบปีซะกาตจะขาดลงทันที'
+      },
+      {
+        q: 'ข้อ 5: ร้านจำหน่ายสมาร์ตโฟนคำนวณมูลค่าสินค้าปลายปีได้ 500,000 บาท (เกินนิศอบ) คิดเป็นยอดซะกาต 12,500 บาท เจ้าของร้านต้องการหยิบสมาร์ตโฟนในร้านราคา 12,500 บาท ไปมอบให้ผู้มีสิทธิ์รับซะกาตแทนเงินสด ตามทัศนะที่ถูกต้องในมัซฮับอัช-ชาฟิอีย์สามารถทำได้หรือไม่?',
+        options: [
+          'ไม่อนุญาต (لا يجوز إخراجه من عين العروض) วายิบต้องจ่ายออกเป็นตัวเงินตามมูลค่า (من القيمة) เท่านั้น',
+          'อนุญาตให้ทำได้ทันทีหากสมาร์ตโฟนเครื่องนั้นเป็นของใหม่แกะกล่อง',
+          'อนุญาตให้ทำได้หากจ่ายสมาร์ตโฟนควบคู่กับเคสโทรศัพท์',
+          'อนุญาตเฉพาะกรณีที่ผู้รับซะกาตเป็นนักเรียนนักศึกษา'
+        ],
+        answer: 0,
+        explanation: 'อ้างอิงตำรา تيسير الإقناع (หน้า 297): "ويخرج من قيمته ربع العشر لا من العروض... فلا يجوز إخراجه من عين العروض" — ซะกาตสินค้าค้าขายผูกพันกับมูลค่าที่ประเมินได้ วายิบต้องจ่ายเป็นตัวเงิน (من القيمة) เท่านั้น ไม่อนุญาตให้จ่ายออกเป็นตัวสินค้าโดยตรง'
+      }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    let currentStation = 1;
+    let selectedZone = 'goods';
+    let hijriCalendarState = 'normal'; // 'normal' | 'complete' | 'broken'
+    let scaleTargetTilt = -0.14;       // Negative tilts right pan down (goods >= nisab)
+    let scaleCurrentTilt = -0.14;
+    let goodsParcelTargetScale = 1.05;
+
+    // Conveyor animation state (Station 2)
+    let conveyorBoxState = {
+      active: false,
+      progress: 0,
+      outcome: 'pass' // 'pass' | 'fail'
+    };
+
+    // Quiz state (Station 4)
+    let quizIndex = 0;
+    let quizScore = 0;
+    let quizAnswered = false;
+
+    // =========================================================================
+    // 3. THREE.JS 3D VIRTUAL LAB SCENE
+    // =========================================================================
+    let scene, camera, renderer, controls, raycaster, pointer;
+    let interactiveObjects = [];
+    let zoneMeshes = {};
+    let balanceBeamGroup, leftPanGroup, rightPanGroup, rightGoodsMesh;
+    let calendarRingGroup, calendarMoonMesh, calendarMonthDots = [];
+    let lanternGroup, conveyorParcelMesh, scannerArchMat;
+    let coinRewardGroup;
+
+    const CAMERA_PRESETS = {
+      1: { pos: { x: 0.4, y: 5.4, z: 9.2 }, target: { x: 0, y: 1.4, z: -0.6 } },
+      2: { pos: { x: -1.6, y: 4.3, z: 6.8 }, target: { x: -1.6, y: 0.9, z: 2.0 } },
+      3: { pos: { x: 2.6, y: 3.6, z: 5.6 }, target: { x: 2.4, y: 1.5, z: -0.2 } },
+      4: { pos: { x: 0.0, y: 5.8, z: 9.6 }, target: { x: 0, y: 1.5, z: -0.5 } }
+    };
+
+    const ZONE_CAMERA = {
+      goods:    { pos: { x: -3.2, y: 3.2, z: 3.8 }, target: { x: -4.2, y: 1.6, z: -0.8 } },
+      scale:    { pos: { x: 1.8, y: 2.9, z: 3.5 },  target: { x: 1.8, y: 1.5, z: -1.0 } },
+      calendar: { pos: { x: -1.1, y: 3.4, z: 2.2 }, target: { x: -1.1, y: 2.5, z: -2.7 } },
+      counter:  { pos: { x: 3.2, y: 3.2, z: 5.2 },  target: { x: 4.0, y: 1.1, z: 1.2 } }
+    };
+
+    let camTargetPos = { ...CAMERA_PRESETS[1].pos };
+    let camTargetLook = { ...CAMERA_PRESETS[1].target };
+    let isTransitioningCamera = false;
+
+    function createFloorTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#f3ede0';
+      ctx.fillRect(0, 0, 256, 256);
+
+      ctx.strokeStyle = '#dcd0b8';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(4, 4, 248, 248);
+
+      // Subtle 8-point Islamic geometric star motif
+      ctx.save();
+      ctx.translate(128, 128);
+      ctx.strokeStyle = 'rgba(4, 120, 87, 0.16)';
+      ctx.lineWidth = 2;
+      for (let r = 0; r < 2; r++) {
+        ctx.rotate(Math.PI / 4);
+        ctx.strokeRect(-58, -58, 116, 116);
+      }
+      ctx.fillStyle = 'rgba(217, 119, 6, 0.12)';
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(7, 7);
+      return tex;
+    }
+
+    function registerInteractive(mesh, zoneKey, labelTh) {
+      mesh.userData.zoneKey = zoneKey;
+      mesh.userData.labelTh = labelTh;
+      interactiveObjects.push(mesh);
+    }
+
+    function init3DLab() {
+      const container = document.getElementById('canvas-container');
+      if (typeof THREE === 'undefined') {
+        document.getElementById('webgl-fallback').classList.remove('hidden');
+        return;
+      }
+
+      try {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x072920);
+        scene.fog = new THREE.FogExp2(0x072920, 0.032);
+
+        const w = container.clientWidth || 680;
+        const h = container.clientHeight || 500;
+        camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 100);
+        camera.position.set(camTargetPos.x, camTargetPos.y, camTargetPos.z);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(w, h);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        if (THREE.OrbitControls) {
+          controls = new THREE.OrbitControls(camera, renderer.domElement);
+          controls.enableDamping = true;
+          controls.dampingFactor = 0.06;
+          controls.maxPolarAngle = Math.PI / 2 - 0.04;
+          controls.minDistance = 3.0;
+          controls.maxDistance = 15.0;
+          controls.target.set(camTargetLook.x, camTargetLook.y, camTargetLook.z);
+          controls.addEventListener('start', () => { isTransitioningCamera = false; });
+        }
+
+        // Lighting
+        const ambient = new THREE.AmbientLight(0xfff8eb, 0.65);
+        scene.add(ambient);
+
+        const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.85);
+        dirLight.position.set(6, 11, 7);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
+        scene.add(dirLight);
+
+        const lanternLight = new THREE.PointLight(0xfbbf24, 0.9, 12);
+        lanternLight.position.set(0, 4.3, -0.5);
+        scene.add(lanternLight);
+
+        // Floor & Architectural Backdrop
+        buildArchitecture();
+
+        // Zone 1: Trade Goods Shelf (عروض التجارة)
+        buildGoodsShelfZone();
+
+        // Zone 2: Digital & Two-Arm Balance Scale + Gold/Silver Nisab (النصاب)
+        buildNisabScaleZone();
+
+        // Zone 3: 3D Lunar Hijri Calendar (الحول)
+        buildLunarCalendarZone();
+
+        // Zone 4: Year-End Valuation Counter (محطة التقويم)
+        buildValuationCounterZone();
+
+        // Station 2: Conveyor Belt Filter Apparatus
+        buildConveyorBeltZone();
+
+        // Raycaster for Mouse & Touch
+        raycaster = new THREE.Raycaster();
+        pointer = new THREE.Vector2();
+
+        renderer.domElement.addEventListener('pointermove', onPointerMove);
+        renderer.domElement.addEventListener('click', onCanvasClick);
+        window.addEventListener('resize', onWindowResize);
+
+        animate3D();
+      } catch (err) {
+        document.getElementById('webgl-fallback').classList.remove('hidden');
+      }
+    }
+
+    function buildArchitecture() {
+      // Tiled Lab Floor
+      const floorGeo = new THREE.PlaneGeometry(16, 12);
+      const floorMat = new THREE.MeshStandardMaterial({
+        map: createFloorTexture(),
+        roughness: 0.75,
+        metalness: 0.05
+      });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      // Gold Floor Border Trim
+      const borderGeo = new THREE.BoxGeometry(16.2, 0.12, 12.2);
+      const borderMat = new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.5, roughness: 0.4 });
+      const border = new THREE.Mesh(borderGeo, borderMat);
+      border.position.y = -0.07;
+      scene.add(border);
+
+      // Back Islamic Wall Panel
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x064e3b, roughness: 0.8 });
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(16, 5.2, 0.3), wallMat);
+      backWall.position.set(0, 2.6, -4.2);
+      backWall.receiveShadow = true;
+      scene.add(backWall);
+
+      // Decorative Gold Arch Frame on Back Wall
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.7, roughness: 0.25 });
+      const archRing = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.08, 12, 32, Math.PI), goldMat);
+      archRing.position.set(-1.1, 2.5, -4.02);
+      scene.add(archRing);
+
+      // Hanging Islamic Lantern (فانوس إسلامي)
+      lanternGroup = new THREE.Group();
+      lanternGroup.position.set(0.2, 4.4, -0.5);
+
+      const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.9, 8), goldMat);
+      chain.position.y = 0.55;
+      lanternGroup.add(chain);
+
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.25, 6), goldMat);
+      cap.position.y = 0.12;
+      lanternGroup.add(cap);
+
+      const glowCore = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.14, 0.42, 6),
+        new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 0.9, roughness: 0.2 })
+      );
+      glowCore.position.y = -0.15;
+      lanternGroup.add(glowCore);
+
+      const baseTip = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.2, 6), goldMat);
+      baseTip.rotation.x = Math.PI;
+      baseTip.position.y = -0.44;
+      lanternGroup.add(baseTip);
+
+      scene.add(lanternGroup);
+    }
+
+    function buildGoodsShelfZone() {
+      const shelfGroup = new THREE.Group();
+      shelfGroup.position.set(-4.2, 0, -0.8);
+      shelfGroup.rotation.y = 0.32;
+
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x6d4c3d, roughness: 0.7 });
+      const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.6, roughness: 0.3 });
+
+      // 4 Vertical Posts
+      const postPositions = [[-1.1, -0.45], [1.1, -0.45], [-1.1, 0.45], [1.1, 0.45]];
+      postPositions.forEach(([px, pz]) => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.1, 0.12), woodMat);
+        post.position.set(px, 1.55, pz);
+        post.castShadow = true;
+        shelfGroup.add(post);
+        registerInteractive(post, 'goods', 'ชั้นวางสินค้าค้าขาย (عروض التجارة)');
+      });
+
+      // 3 Shelf Planks
+      [0.55, 1.5, 2.45].forEach((py) => {
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.09, 1.05), woodMat);
+        plank.position.set(0, py, 0);
+        plank.castShadow = true;
+        plank.receiveShadow = true;
+        shelfGroup.add(plank);
+        registerInteractive(plank, 'goods', 'ชั้นวางสินค้าค้าขาย (عروض التجارة)');
+      });
+
+      // Top Sign Header
+      const headerBoard = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.36, 0.14), new THREE.MeshStandardMaterial({ color: 0x065f46 }));
+      headerBoard.position.set(0, 3.1, 0);
+      shelfGroup.add(headerBoard);
+      registerInteractive(headerBoard, 'goods', 'ป้ายโซนสินค้าค้าขาย (عروض التجارة)');
+
+      // Top Shelf: Fabric Rolls (البز - ม้วนผ้า)
+      const fabricColors = [0x10b981, 0xf59e0b, 0x3b82f6, 0xec4899];
+      fabricColors.forEach((col, idx) => {
+        const roll = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.16, 0.16, 0.68, 18),
+          new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 })
+        );
+        roll.rotation.z = Math.PI / 2;
+        roll.rotation.y = 0.25;
+        roll.position.set(-0.72 + idx * 0.48, 2.66, 0);
+        roll.castShadow = true;
+        shelfGroup.add(roll);
+        registerInteractive(roll, 'goods', 'ม้วนผ้าค้าขาย (البز) • ตั้งเจตนาค้าขาย');
+
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.166, 0.166, 0.1, 18), goldTrimMat);
+        band.rotation.z = Math.PI / 2;
+        band.rotation.y = 0.25;
+        band.position.copy(roll.position);
+        shelfGroup.add(band);
+      });
+
+      // Middle Shelf: Electronics Boxes (อุปกรณ์อิเล็กทรอนิกส์)
+      for (let i = 0; i < 3; i++) {
+        const eBox = new THREE.Mesh(
+          new THREE.BoxGeometry(0.52, 0.42, 0.42),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.3, roughness: 0.4 })
+        );
+        eBox.position.set(-0.68 + i * 0.68, 1.76, 0);
+        eBox.castShadow = true;
+        shelfGroup.add(eBox);
+        registerInteractive(eBox, 'goods', 'สินค้าอิเล็กทรอนิกส์ • ได้มาด้วยการซื้อขาย (معاوضة)');
+
+        const screenStrip = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.36, 0.24),
+          new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.4 })
+        );
+        screenStrip.position.set(-0.68 + i * 0.68, 1.76, 0.215);
+        shelfGroup.add(screenStrip);
+      }
+
+      // Bottom Shelf: Processed Agricultural Jars (สินค้าเกษตรแปรรูป)
+      for (let i = 0; i < 4; i++) {
+        const jar = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.15, 0.15, 0.42, 14),
+          new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.3 })
+        );
+        jar.position.set(-0.72 + i * 0.48, 0.81, 0.05);
+        jar.castShadow = true;
+        shelfGroup.add(jar);
+        registerInteractive(jar, 'goods', 'สินค้าเกษตรแปรรูป • มุ่งหวังกำไร (لغرض الربح)');
+
+        const lid = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.16, 0.16, 0.08, 14),
+          new THREE.MeshStandardMaterial({ color: 0x064e3b })
+        );
+        lid.position.set(-0.72 + i * 0.48, 1.04, 0.05);
+        shelfGroup.add(lid);
+      }
+
+      scene.add(shelfGroup);
+      zoneMeshes.goods = shelfGroup;
+    }
+
+    function buildNisabScaleZone() {
+      const scaleRoot = new THREE.Group();
+      scaleRoot.position.set(1.8, 0, -1.0);
+
+      const marbleMat = new THREE.MeshStandardMaterial({ color: 0xf5f5f4, roughness: 0.3 });
+      const brassMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.78, roughness: 0.22 });
+      const goldPureMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.9, roughness: 0.15, emissive: 0xb45309, emissiveIntensity: 0.18 });
+      const silverMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 });
+
+      // Pedestal Table
+      const pedTable = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.28, 0.75, 24), marbleMat);
+      pedTable.position.y = 0.375;
+      pedTable.castShadow = true;
+      pedTable.receiveShadow = true;
+      scaleRoot.add(pedTable);
+      registerInteractive(pedTable, 'scale', 'แท่นตาชั่งพิกัดนิศอบ (النصاب:ทองคำ 85g / เงิน 595g)');
+
+      // Digital Readout Plaque on front of pedestal
+      const digitalPlaque = new THREE.Mesh(
+        new THREE.BoxGeometry(0.95, 0.32, 0.12),
+        new THREE.MeshStandardMaterial({ color: 0x022c22, emissive: 0x065f46, emissiveIntensity: 0.55 })
+      );
+      digitalPlaque.position.set(0, 0.45, 1.16);
+      scaleRoot.add(digitalPlaque);
+      registerInteractive(digitalPlaque, 'scale', 'หน้าจอดิจิทัลแสดงพิกัดนิศอบ 85 กรัม');
+
+      // Scale Central Pillar
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 1.85, 16), brassMat);
+      pillar.position.y = 1.65;
+      pillar.castShadow = true;
+      scaleRoot.add(pillar);
+      registerInteractive(pillar, 'scale', 'ตาชั่งสองแขนเปรียบเทียบพิกัดนิศอบ (ميزان النصاب)');
+
+      // Balance Beam Group (Tilts dynamically)
+      balanceBeamGroup = new THREE.Group();
+      balanceBeamGroup.position.set(0, 2.52, 0);
+
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.08, 0.08), brassMat);
+      balanceBeamGroup.add(beam);
+
+      const centerFulcrum = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), goldPureMat);
+      balanceBeamGroup.add(centerFulcrum);
+
+      // Left Pan: Nisab Gold 85g + Silver 595g
+      leftPanGroup = new THREE.Group();
+      leftPanGroup.position.set(-1.05, 0, 0);
+
+      const leftCord = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.75, 8), brassMat);
+      leftCord.position.y = -0.38;
+      leftPanGroup.add(leftCord);
+
+      const leftTray = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.36, 0.08, 20), brassMat);
+      leftTray.position.y = -0.76;
+      leftPanGroup.add(leftTray);
+      registerInteractive(leftTray, 'scale', 'แท่งทองคำนิศอบ 20 มิษกอล (85 กรัม) & เหรียญเงิน 200 ดิรฮัม (595 กรัม)');
+
+      // Gold Bar (85g)
+      const goldBar = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.2), goldPureMat);
+      goldBar.position.set(-0.1, -0.64, 0);
+      leftPanGroup.add(goldBar);
+      registerInteractive(goldBar, 'scale', 'ทองคำบริสุทธิ์ 20 มิษกอล (85 กรัม)');
+
+      // Silver Coins Stack (200 Dirhams = 595g)
+      const silverStack = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.18, 16), silverMat);
+      silverStack.position.set(0.18, -0.63, 0.06);
+      leftPanGroup.add(silverStack);
+      registerInteractive(silverStack, 'scale', 'แร่เงิน 200 ดิรฮัม (ประมาณ 595 กรัม)');
+
+      balanceBeamGroup.add(leftPanGroup);
+
+      // Right Pan: End-of-Year Trade Goods Value
+      rightPanGroup = new THREE.Group();
+      rightPanGroup.position.set(1.05, 0, 0);
+
+      const rightCord = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.75, 8), brassMat);
+      rightCord.position.y = -0.38;
+      rightPanGroup.add(rightCord);
+
+      const rightTray = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.36, 0.08, 20), brassMat);
+      rightTray.position.y = -0.76;
+      rightPanGroup.add(rightTray);
+      registerInteractive(rightTray, 'scale', 'ถาดวัดมูลค่าสินค้าคงเหลือปลายปี (قيمة العروض عند آخر الحول)');
+
+      rightGoodsMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.42, 0.38, 0.42),
+        new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.4 })
+      );
+      rightGoodsMesh.position.y = -0.53;
+      rightPanGroup.add(rightGoodsMesh);
+      registerInteractive(rightGoodsMesh, 'scale', 'มูลค่าสินค้าค้าขาย ณ สิ้นรอบปี');
+
+      balanceBeamGroup.add(rightPanGroup);
+      scaleRoot.add(balanceBeamGroup);
+
+      scene.add(scaleRoot);
+      zoneMeshes.scale = scaleRoot;
+    }
+
+    function buildLunarCalendarZone() {
+      calendarRingGroup = new THREE.Group();
+      calendarRingGroup.position.set(-1.1, 2.55, -3.55);
+
+      const ringMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.75, roughness: 0.25 });
+      const outerTorus = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.06, 14, 48), ringMat);
+      calendarRingGroup.add(outerTorus);
+      registerInteractive(outerTorus, 'calendar', 'ปฏิทินจันทรคติ 12 เดือน (الحول القمري)');
+
+      // 12 Month Nodes around the Hijri Ring
+      calendarMonthDots = [];
+      for (let m = 0; m < 12; m++) {
+        const angle = (m / 12) * Math.PI * 2;
+        const dotMat = new THREE.MeshStandardMaterial({
+          color: 0x34d399,
+          emissive: 0x059669,
+          emissiveIntensity: 0.7
+        });
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), dotMat);
+        dot.position.set(Math.cos(angle) * 1.18, Math.sin(angle) * 1.18, 0.06);
+        calendarRingGroup.add(dot);
+        calendarMonthDots.push(dot);
+        registerInteractive(dot, 'calendar', 'เดือนจันทรคติที่ ' + (m + 1) + ' (การนับรอบปี الحول)');
+      }
+
+      // Golden Crescent Moon in center (Subtractive visual using torus arc)
+      calendarMoonMesh = new THREE.Mesh(
+        new THREE.TorusGeometry(0.42, 0.11, 14, 32, Math.PI * 1.35),
+        new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.55, metalness: 0.8, roughness: 0.2 })
+      );
+      calendarMoonMesh.rotation.z = 0.6;
+      calendarRingGroup.add(calendarMoonMesh);
+      registerInteractive(calendarMoonMesh, 'calendar', 'สัญลักษณ์ปฏิทินจันทรคติ (الحول)');
+
+      scene.add(calendarRingGroup);
+      zoneMeshes.calendar = calendarRingGroup;
+    }
+
+    function buildValuationCounterZone() {
+      const counterGroup = new THREE.Group();
+      counterGroup.position.set(4.0, 0, 1.2);
+      counterGroup.rotation.y = -0.45;
+
+      const deskMat = new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.6 });
+      const topMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.4 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.85, roughness: 0.2 });
+
+      const deskBody = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.0, 1.1), deskMat);
+      deskBody.position.y = 0.5;
+      deskBody.castShadow = true;
+      deskBody.receiveShadow = true;
+      counterGroup.add(deskBody);
+      registerInteractive(deskBody, 'counter', 'เคาน์เตอร์ประเมินราคาปลายปี (محطة التقويم)');
+
+      const deskTop = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.1, 1.24), topMat);
+      deskTop.position.y = 1.05;
+      deskTop.castShadow = true;
+      counterGroup.add(deskTop);
+      registerInteractive(deskTop, 'counter', 'โต๊ะคำนวณมูลค่า آخر الحول และซะกาต 2.5%');
+
+      // 3D Ledger Book (دفتر التقويم)
+      const ledger = new THREE.Mesh(
+        new THREE.BoxGeometry(0.65, 0.09, 0.48),
+        new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.7 })
+      );
+      ledger.position.set(-0.55, 1.14, 0.05);
+      ledger.rotation.y = 0.15;
+      counterGroup.add(ledger);
+      registerInteractive(ledger, 'counter', 'สมุดบัญชีประเมินราคาสินค้าปลายปี (التقويم عند آخر الحول)');
+
+      // Cash Zakat Box (ربع العشر 2.5% من القيمة)
+      const zakatBox = new THREE.Mesh(
+        new THREE.BoxGeometry(0.55, 0.32, 0.42),
+        new THREE.MeshStandardMaterial({ color: 0x047857, metalness: 0.3, roughness: 0.4 })
+      );
+      zakatBox.position.set(0.55, 1.26, 0);
+      counterGroup.add(zakatBox);
+      registerInteractive(zakatBox, 'counter', 'กล่องเงินซะกาต 2.5% (ربع العشر من القيمة)');
+
+      // Coins Group on Counter (animates when paying in cash)
+      coinRewardGroup = new THREE.Group();
+      for (let c = 0; c < 5; c++) {
+        const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.04, 16), goldMat);
+        coin.position.set(0.05, 1.12 + c * 0.045, 0.15);
+        coinRewardGroup.add(coin);
+        registerInteractive(coin, 'counter', 'เงินซะกาตที่ชำระตามมูลค่า (من القيمة)');
+      }
+      counterGroup.add(coinRewardGroup);
+
+      scene.add(counterGroup);
+      zoneMeshes.counter = counterGroup;
+    }
+
+    function buildConveyorBeltZone() {
+      const beltGroup = new THREE.Group();
+      beltGroup.position.set(-1.6, 0, 2.1);
+
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5, roughness: 0.5 });
+      const beltSurfaceMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
+
+      const beltBase = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.45, 0.95), frameMat);
+      beltBase.position.y = 0.225;
+      beltBase.castShadow = true;
+      beltBase.receiveShadow = true;
+      beltGroup.add(beltBase);
+
+      const beltTrack = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.06, 0.76), beltSurfaceMat);
+      beltTrack.position.y = 0.47;
+      beltGroup.add(beltTrack);
+
+      // Scanner Gate Arch in middle of conveyor
+      scannerArchMat = new THREE.MeshStandardMaterial({
+        color: 0xfbbf24,
+        emissive: 0xd97706,
+        emissiveIntensity: 0.4,
+        metalness: 0.6,
+        roughness: 0.3
+      });
+      const archTop = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.15, 1.12), scannerArchMat);
+      archTop.position.set(0, 0.85, 0);
+      beltGroup.add(archTop);
+
+      // Animated Test Parcel on Belt
+      conveyorParcelMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.5, 0.46, 0.5),
+        new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.5 })
+      );
+      conveyorParcelMesh.position.set(-1.5, 0.73, 0);
+      conveyorParcelMesh.castShadow = true;
+      beltGroup.add(conveyorParcelMesh);
+      registerInteractive(conveyorParcelMesh, 'goods', 'กล่องสินค้าจำลองบนสายพานคัดกรองเงื่อนไข');
+
+      scene.add(beltGroup);
+    }
+
+    function onPointerMove(event) {
+      if (!renderer || !camera) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const intersects = raycaster.intersectObjects(interactiveObjects, false);
+      const tooltip = document.getElementById('object-tooltip');
+
+      if (intersects.length > 0) {
+        const hit = intersects[0].object;
+        renderer.domElement.style.cursor = 'pointer';
+        tooltip.textContent = hit.userData.labelTh || 'คลิกเพื่อดูรายละเอียด';
+        tooltip.style.left = Math.min(rect.width - 210, Math.max(10, event.clientX - rect.left + 12)) + 'px';
+        tooltip.style.top = Math.max(10, event.clientY - rect.top - 32) + 'px';
+        tooltip.classList.remove('hidden');
+      } else {
+        renderer.domElement.style.cursor = 'grab';
+        tooltip.classList.add('hidden');
+      }
+    }
+
+    function onCanvasClick(event) {
+      if (!renderer || !camera) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const intersects = raycaster.intersectObjects(interactiveObjects, false);
+      if (intersects.length > 0) {
+        const zKey = intersects[0].object.userData.zoneKey;
+        if (zKey) {
+          focusZone(zKey);
+        }
+      }
+    }
+
+    function onWindowResize() {
+      const container = document.getElementById('canvas-container');
+      if (!container || !renderer || !camera) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    function animate3D() {
+      requestAnimationFrame(animate3D);
+      const t = performance.now() * 0.001;
+
+      // Subtle Islamic lantern sway
+      if (lanternGroup) {
+        lanternGroup.rotation.z = Math.sin(t * 1.3) * 0.04;
+      }
+
+      // Lunar Hijri Calendar rotation & color state
+      if (calendarRingGroup) {
+        calendarRingGroup.rotation.z = t * 0.28;
+        calendarMoonMesh.position.y = Math.sin(t * 2.0) * 0.05;
+
+        calendarMonthDots.forEach((dot, idx) => {
+          if (hijriCalendarState === 'broken') {
+            dot.material.color.setHex(idx < 7 ? 0xf59e0b : 0xef4444);
+            dot.material.emissive.setHex(0x991b1b);
+          } else if (hijriCalendarState === 'complete') {
+            dot.material.color.setHex(0xfbbf24);
+            dot.material.emissive.setHex(0x10b981);
+          } else {
+            dot.material.color.setHex(0x34d399);
+            dot.material.emissive.setHex(0x059669);
+          }
+        });
+      }
+
+      // Smooth Balance Scale Arm Tilt (Station 3 real-time feedback)
+      if (balanceBeamGroup && leftPanGroup && rightPanGroup && rightGoodsMesh) {
+        scaleCurrentTilt += (scaleTargetTilt - scaleCurrentTilt) * 0.08;
+        balanceBeamGroup.rotation.z = scaleCurrentTilt;
+        // Keep pans upright while beam tilts
+        leftPanGroup.rotation.z = -scaleCurrentTilt;
+        rightPanGroup.rotation.z = -scaleCurrentTilt;
+
+        const curS = rightGoodsMesh.scale.x;
+        const nextS = curS + (goodsParcelTargetScale - curS) * 0.1;
+        rightGoodsMesh.scale.set(nextS, nextS, nextS);
+      }
+
+      // Conveyor Belt Parcel Animation (Station 2)
+      if (conveyorBoxState.active && conveyorParcelMesh) {
+        conveyorBoxState.progress += 0.022;
+        const p = Math.min(conveyorBoxState.progress, 1);
+        conveyorParcelMesh.position.x = -1.6 + p * 3.2;
+
+        if (p > 0.45) {
+          if (conveyorBoxState.outcome === 'pass') {
+            conveyorParcelMesh.material.color.setHex(0x10b981);
+            scannerArchMat.color.setHex(0x10b981);
+            scannerArchMat.emissive.setHex(0x059669);
+          } else {
+            conveyorParcelMesh.material.color.setHex(0xef4444);
+            scannerArchMat.color.setHex(0xef4444);
+            scannerArchMat.emissive.setHex(0x991b1b);
+          }
+        }
+        if (p >= 1) {
+          conveyorBoxState.active = false;
+        }
+      }
+
+      // Smooth Camera Transition
+      if (isTransitioningCamera && camera && controls) {
+        camera.position.x += (camTargetPos.x - camera.position.x) * 0.07;
+        camera.position.y += (camTargetPos.y - camera.position.y) * 0.07;
+        camera.position.z += (camTargetPos.z - camera.position.z) * 0.07;
+
+        controls.target.x += (camTargetLook.x - controls.target.x) * 0.08;
+        controls.target.y += (camTargetLook.y - controls.target.y) * 0.08;
+        controls.target.z += (camTargetLook.z - controls.target.z) * 0.08;
+
+        const dist = Math.hypot(camTargetPos.x - camera.position.x, camTargetPos.y - camera.position.y, camTargetPos.z - camera.position.z);
+        if (dist < 0.05) {
+          isTransitioningCamera = false;
+        }
+      }
+
+      if (controls) controls.update();
+      if (renderer && scene && camera) renderer.render(scene, camera);
+    }
+
+    function moveCameraSmooth(pos, target) {
+      camTargetPos = { ...pos };
+      camTargetLook = { ...target };
+      isTransitioningCamera = true;
+    }
+
+    function resetCameraForCurrentStation() {
+      const preset = CAMERA_PRESETS[currentStation] || CAMERA_PRESETS[1];
+      moveCameraSmooth(preset.pos, preset.target);
+    }
+
+    // =========================================================================
+    // 4. UI INTERACTION CONTROLLERS (4 STATIONS)
+    // =========================================================================
+    function switchStation(stationNum) {
+      currentStation = stationNum;
+
+      for (let i = 1; i <= 4; i++) {
+        const tab = document.getElementById('tab-' + i);
+        const panel = document.getElementById('station-' + i);
+        if (i === stationNum) {
+          tab.classList.add('active');
+          panel.classList.remove('hidden');
+        } else {
+          tab.classList.remove('active');
+          panel.classList.add('hidden');
+        }
+      }
+
+      const modeLabels = {
+        1: 'สถานีที่ 1: สำรวจร้านค้า 3D (Explore Mode)',
+        2: 'สถานีที่ 2: แล็บคัดกรองเงื่อนไขสินค้า (สายพาน 3D)',
+        3: 'สถานีที่ 3: จำลองการประเมินราคาและคำนวณซะกาตปลายปี',
+        4: 'สถานีที่ 4: ภารกิจพิชิตโจทย์ฟิกฮ์ ม.5 (5 กรณีศึกษา)'
+      };
+      document.getElementById('scene-mode-label').textContent = modeLabels[stationNum];
+
+      resetCameraForCurrentStation();
+
+      if (stationNum === 3) {
+        updateSimulator();
+      } else if (stationNum === 1) {
+        hijriCalendarState = 'normal';
+      }
+    }
+
+    function focusZone(zoneKey) {
+      selectedZone = zoneKey;
+      ['goods', 'scale', 'calendar', 'counter'].forEach((k) => {
+        const btn = document.getElementById('zone-btn-' + k);
+        if (btn) btn.classList.toggle('selected', k === zoneKey);
+      });
+
+      if (ZONE_CAMERA[zoneKey]) {
+        moveCameraSmooth(ZONE_CAMERA[zoneKey].pos, ZONE_CAMERA[zoneKey].target);
+      }
+
+      renderExploreCard(zoneKey);
+
+      const info = ZONE_KNOWLEDGE[zoneKey];
+      if (info) {
+        document.getElementById('scene-live-pill').textContent = info.statusTag;
+      }
+    }
+
+    function renderExploreCard(zoneKey) {
+      const data = ZONE_KNOWLEDGE[zoneKey];
+      const box = document.getElementById('explore-info-card');
+      if (!data || !box) return;
+
+      const pointsHtml = data.points.map((pt) =>
+        `<li class="flex items-start gap-2 text-xs text-stone-700 leading-relaxed">
+          <span class="text-emerald-700 font-bold mt-0.5">•</span>
+          <span>${pt}</span>
+        </li>`
+      ).join('');
+
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-800 text-amber-200">${data.badge}</span>
+          <span class="ar-text text-amber-800 text-xl" lang="ar">${data.arabicTitle}</span>
+        </div>
+        <h3 class="text-base font-bold text-emerald-950">${data.title}</h3>
+        <div class="rounded-lg bg-white border border-emerald-200/80 px-3 py-2 ar-block text-emerald-950" lang="ar">
+          ${data.arabicQuote}
+        </div>
+        <div class="text-xs font-medium text-amber-900 bg-amber-100/70 px-3 py-1.5 rounded-lg border border-amber-200">
+          ${data.statusTag}
+        </div>
+        <ul class="space-y-1.5 pt-1">
+          ${pointsHtml}
+        </ul>
+      `;
+    }
+
+    // ---------------- STATION 2: CONDITION FILTER LOGIC ----------------
+    function runConveyorExperiment() {
+      const origin = document.getElementById('exp-origin').value;
+      const intent = document.getElementById('exp-intent').value;
+      const eventMid = document.getElementById('exp-event').value;
+
+      const isMuawadah = (origin === 'buy' || origin === 'mahr');
+      const hasIntentAtAcquisition = (intent === 'trade');
+      const completesHawl = (eventMid === 'complete');
+
+      const passed = isMuawadah && hasIntentAtAcquisition && completesHawl;
+
+      // Trigger 3D conveyor animation
+      if (conveyorParcelMesh && scannerArchMat) {
+        conveyorParcelMesh.position.x = -1.6;
+        conveyorParcelMesh.material.color.setHex(0xd97706);
+        scannerArchMat.color.setHex(0xfbbf24);
+        conveyorBoxState = { active: true, progress: 0, outcome: passed ? 'pass' : 'fail' };
+      }
+
+      // Sync 3D Lunar Calendar glow
+      if (!completesHawl) {
+        hijriCalendarState = 'broken';
+      } else if (passed) {
+        hijriCalendarState = 'complete';
+      } else {
+        hijriCalendarState = 'normal';
+      }
+
+      // Build detailed Fiqh reasoning
+      let reasons = [];
+      if (isMuawadah) {
+        reasons.push('✅ <strong>ที่มาของทรัพย์สินผ่านเกณฑ์:</strong> ได้รับกรรมสิทธิ์ด้วยสัญญาแลกเปลี่ยนที่มีค่าตอบแทน (<span class="ar-text" lang="ar">تملك بمعاوضة</span>)');
+      } else {
+        const originLabel = origin === 'inheritance' ? 'มรดก (<span class="ar-text" lang="ar">إرث</span>)' : 'ของขวัญโดยเสน่หา (<span class="ar-text" lang="ar">هبة بلا ثواب</span>)';
+        reasons.push(`❌ <strong>ขาดเงื่อนไข التملك بمعاوضة:</strong> ได้ทรัพย์สินมาทาง${originLabel} ซึ่งเป็นการได้มาโดยไม่มีค่าตอบแทน (<span class="ar-text" lang="ar">بغير معاوضة</span>) จึงไม่เป็นสินค้าซะกาตจนกว่าจะนำไปแลกเปลี่ยนหมุนเวียนใหม่พร้อมตั้งเจตนาค้าขาย`);
+      }
+
+      if (hasIntentAtAcquisition) {
+        reasons.push('✅ <strong>เจตนาขณะครอบครองผ่านเกณฑ์:</strong> ตั้งเจตนาค้าขาย (<span class="ar-text" lang="ar">نية التجارة</span>) ควบคู่ขณะทำสัญญาได้ครอบครอง');
+      } else if (intent === 'personal') {
+        reasons.push('❌ <strong>ขาดเจตนาค้าขาย:</strong> ตั้งใจเก็บไว้ใช้สอยส่วนตัว (<span class="ar-text" lang="ar">القنية</span>) ทรัพย์ใช้ส่วนตัวไม่มีซะกาตการค้า');
+      } else {
+        reasons.push('❌ <strong>เจตนาไม่เกิดพร้อมการได้กรรมสิทธิ์:</strong> ในมัซฮับอัช-ชาฟิอีย์ ต้องตั้งเจตนาค้าขาย <em>ณ ขณะทำสัญญาครอบครอง (<span class="ar-text" lang="ar">حال التملك</span>)</em> การเพิ่งมาเปลี่ยนใจอยากขายในภายหลังยังไม่ทำให้เป็นสินค้าซะกาตจนกว่าจะเกิดการแลกเปลี่ยนหมุนเวียนใหม่');
+      }
+
+      if (completesHawl) {
+        reasons.push('✅ <strong>รอบปีจันทรคติสมบูรณ์:</strong> หมุนเวียนค้าขายต่อเนื่องจนครบรอบปี (<span class="ar-text" lang="ar">تمام الحول</span>)');
+      } else {
+        reasons.push('❌ <strong>รอบปีขาดตอน (<span class="ar-text" lang="ar">انقطع الحول</span>):</strong> เมื่อเปลี่ยนเจตนาเป็นของใช้ส่วนตัว (<span class="ar-text" lang="ar">نوى القنية</span>) กลางปี รอบปีซะกาตจะขาดลงทันที');
+      }
+
+      const resBox = document.getElementById('exp-result-box');
+      if (passed) {
+        resBox.className = 'rounded-xl border-2 border-emerald-500 bg-emerald-50 p-4 space-y-2.5';
+        resBox.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-xs font-bold">ผลลัพธ์: เข้าข่ายต้องคำนวณซะกาตการค้า</span>
+            <span class="ar-text text-emerald-900 text-lg" lang="ar">تجب فيها زكاة التجارة</span>
+          </div>
+          <p class="text-xs text-emerald-950 font-medium">สินค้าชิ้นนี้ครบองค์ประกอบของ عروض التجارة เมื่อสิ้นรอบปีให้นำไปประเมินเทียบพิกัดนิศอบในสถานีที่ 3</p>
+          <div class="space-y-1 text-xs text-stone-800 pt-1 border-t border-emerald-200">
+            ${reasons.map(r => `<p>${r}</p>`).join('')}
+          </div>
+        `;
+        document.getElementById('scene-live-pill').textContent = 'ผลการคัดแยก: เข้าข่ายสินค้าซะกาต (ครบเงื่อนไข)';
+      } else {
+        resBox.className = 'rounded-xl border-2 border-red-400 bg-red-50 p-4 space-y-2.5';
+        resBox.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-1 rounded-lg bg-red-700 text-white text-xs font-bold">ผลลัพธ์: ไม่เข้าข่าย / รอบปีขาดตอน</span>
+            <span class="ar-text text-red-900 text-lg" lang="ar">لا زكاة فيها / انقطع الحول</span>
+          </div>
+          <div class="space-y-1 text-xs text-stone-800 pt-1 border-t border-red-200">
+            ${reasons.map(r => `<p>${r}</p>`).join('')}
+          </div>
+        `;
+        document.getElementById('scene-live-pill').textContent = 'ผลการคัดแยก: ไม่เข้าข่ายคำนวณซะกาต';
+      }
+    }
+
+    // ---------------- STATION 3: VALUATION & ZAKAT SIMULATOR ----------------
+    function syncGoldInput(val) {
+      const num = Math.max(100, Number(val) || 0);
+      document.getElementById('sim-gold-price').value = num;
+      document.getElementById('sim-gold-slider').value = Math.min(5000, Math.max(1500, num));
+      updateSimulator();
+    }
+
+    function syncInvInput(val) {
+      const num = Math.max(0, Number(val) || 0);
+      document.getElementById('sim-inventory-val').value = num;
+      document.getElementById('sim-inv-slider').value = Math.min(800000, num);
+      updateSimulator();
+    }
+
+    function formatBaht(n) {
+      return Number(n).toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' บาท';
+    }
+
+    function updateSimulator() {
+      const goldPrice = Math.max(100, Number(document.getElementById('sim-gold-price').value) || 3000);
+      const invValue = Math.max(0, Number(document.getElementById('sim-inventory-val').value) || 0);
+      const capMode = document.getElementById('sim-capital-mode').value;
+
+      const nisabBaht = goldPrice * 85; // 20 Mithqal * 4.25g = 85g
+      document.getElementById('nisab-baht-display').textContent = formatBaht(nisabBaht);
+
+      // Valuation Rule Explanation
+      const ruleBox = document.getElementById('valuation-rule-box');
+      if (capMode === 'currency_nisab') {
+        ruleBox.innerHTML = `<strong>เกณฑ์การประเมิน (กรณีที่ 1):</strong> ซื้อมาด้วยเงินตราในยอดที่ถึงพิกัดนิศอบ → วายิบต้องประเมินราคาสินค้าปลายปีด้วย <strong>"ชนิดของสกุลเงินที่ใช้ซื้อมานั้น"</strong> (<span class="ar-text text-amber-800" lang="ar">يقوّم بما اشتريت به</span>)`;
+      } else {
+        ruleBox.innerHTML = `<strong>เกณฑ์การประเมิน (กรณีที่ 2):</strong> ได้มาด้วยสิ่งที่ไม่ใช่เงินตรา หรือซื้อด้วยเงินตราต่ำกว่านิศอบ → วายิบต้องประเมินราคาสินค้าปลายปีด้วย <strong>"สกุลเงินหลักที่ใช้แพร่หลายในบ้านเมืองนั้น"</strong> (<span class="ar-text text-amber-800" lang="ar">يقوّم بنقد البلد الغالب</span>)`;
+      }
+
+      const reachesNisab = invValue >= nisabBaht;
+      const zakatDue = reachesNisab ? (invValue * 0.025) : 0;
+
+      // Update 3D Balance Scale Tilt & Parcel Size
+      const ratio = nisabBaht > 0 ? invValue / nisabBaht : 0;
+      const clampedDiff = Math.max(-1, Math.min(1, ratio - 1));
+      // Negative rotation.z tips the right pan downward when goods >= nisab
+      scaleTargetTilt = -clampedDiff * 0.24;
+      goodsParcelTargetScale = Math.max(0.55, Math.min(1.4, 0.75 + ratio * 0.3));
+
+      if (rightGoodsMesh) {
+        rightGoodsMesh.material.color.setHex(reachesNisab ? 0x059669 : 0x64748b);
+      }
+
+      // Hide previous payment warning when numbers change
+      document.getElementById('payment-feedback').classList.add('hidden');
+
+      const resCard = document.getElementById('sim-result-card');
+      if (reachesNisab) {
+        resCard.className = 'rounded-xl p-4 border-2 border-emerald-600 bg-emerald-50/80 space-y-2';
+        resCard.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-800 text-amber-200">ถึงพิกัดนิศอบ (بلغ النصاب)</span>
+            <span class="ar-text text-emerald-900 text-lg" lang="ar">ربع العشر (٢,٥٪)</span>
+          </div>
+          <div class="flex items-baseline justify-between pt-1">
+            <span class="text-xs font-medium text-stone-700">ยอดซะกาตที่วายิบต้องชำระ (2.5%):</span>
+            <span class="text-xl font-bold text-emerald-900">${formatBaht(zakatDue)}</span>
+          </div>
+          <p class="text-[11px] text-stone-600">
+            คำนวณจาก: ${formatBaht(invValue)} × 2.5% (เศษหนึ่งส่วนสี่ของหนึ่งในสิบ <span class="ar-text" lang="ar">ربع العشر</span>)
+          </p>
+        `;
+        document.getElementById('payment-actions').classList.remove('hidden');
+        document.getElementById('scene-live-pill').textContent = `ถึงนิศอบ! ซะกาต 2.5% = ${formatBaht(zakatDue)}`;
+      } else {
+        const diffShort = nisabBaht - invValue;
+        resCard.className = 'rounded-xl p-4 border border-stone-300 bg-stone-100/80 space-y-2';
+        resCard.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-stone-600 text-white">ยังไม่ถึงพิกัดนิศอบ (لم يبلغ النصاب)</span>
+            <span class="ar-text text-stone-700 text-lg" lang="ar">لا تجب الزكاة</span>
+          </div>
+          <p class="text-xs text-stone-700">
+            มูลค่าสินค้าปลายปีต่ำกว่าพิกัดนิศอบทองคำ 85 กรัม อยู่ <strong>${formatBaht(diffShort)}</strong> จึงยังไม่ต้องเสียซะกาตในปีนี้
+          </p>
+        `;
+        document.getElementById('payment-actions').classList.add('hidden');
+        document.getElementById('scene-live-pill').textContent = 'มูลค่าปลายปียังไม่ถึงพิกัดนิศอบ (ไม่ต้องจ่ายซะกาต)';
+      }
+    }
+
+    function testPaymentMethod(mode) {
+      const fb = document.getElementById('payment-feedback');
+      fb.classList.remove('hidden');
+
+      if (mode === 'cash') {
+        fb.className = 'rounded-xl p-3.5 text-xs border-2 border-emerald-500 bg-emerald-50 text-emerald-950 space-y-1';
+        fb.innerHTML = `
+          <div class="font-bold text-emerald-900 flex items-center justify-between">
+            <span>✅ ถูกต้องตามหลักมัซฮับอัช-ชาฟิอีย์!</span>
+            <span class="ar-text text-base" lang="ar">يُخرَج من القيمة</span>
+          </div>
+          <p>วายิบต้องชำระซะกาตการค้าออกเป็น <strong>"ตัวเงินตามมูลค่า (من القيمة)"</strong> เท่านั้น เพราะพิกัดนิศอบและการประเมินราคาผูกติดอยู่กับมูลค่าเงินตรา</p>
+        `;
+        if (coinRewardGroup) {
+          coinRewardGroup.scale.set(1.3, 1.3, 1.3);
+          setTimeout(() => { if (coinRewardGroup) coinRewardGroup.scale.set(1, 1, 1); }, 350);
+        }
+      } else {
+        fb.className = 'rounded-xl p-3.5 text-xs border-2 border-amber-500 bg-amber-50 text-amber-950 space-y-1.5';
+        fb.innerHTML = `
+          <div class="font-bold text-red-800 flex items-center justify-between">
+            <span>⚠️ คำเตือนทางฟิกฮ์: ไม่อนุญาตให้จ่ายเป็นตัวสินค้าโดยตรง!</span>
+            <span class="ar-text text-base text-red-900" lang="ar">لا يجوز إخراجه من عين العروض</span>
+          </div>
+          <p>ตามหลักนิติศาสตร์อิสลามมัซฮับอัช-ชาฟิอีย์ (ตำรา <span class="ar-text" lang="ar">تيسير الإقناع</span> หน้า 297): <strong>ไม่อนุญาตให้หยิบตัวสินค้า (عين العروض)</strong> ออกไปจ่ายเป็นซะกาตโดยตรง วายิบต้องจ่ายเป็นตัวเงินตามมูลค่าที่ประเมินได้ (<span class="ar-text" lang="ar">من القيمة</span>) เท่านั้น เพราะซะกาตผูกติดกับมูลค่าไม่ใช่ตัววัตถุสินค้า</p>
+        `;
+      }
+    }
+
+    // ---------------- STATION 4: GAMIFIED QUIZ LOGIC ----------------
+    function renderQuizQuestion() {
+      const item = QUIZ_QUESTIONS[quizIndex];
+      quizAnswered = false;
+
+      document.getElementById('quiz-progress-text').textContent = `ข้อที่ ${quizIndex + 1} จาก ${QUIZ_QUESTIONS.length}`;
+      document.getElementById('quiz-progress-bar').style.width = `${((quizIndex + 1) / QUIZ_QUESTIONS.length) * 100}%`;
+      document.getElementById('quiz-score-badge').textContent = `คะแนน: ${quizScore} / ${QUIZ_QUESTIONS.length}`;
+      document.getElementById('quiz-question-box').textContent = item.q;
+
+      const expBox = document.getElementById('quiz-explanation-box');
+      expBox.classList.add('hidden');
+      document.getElementById('quiz-next-btn').classList.add('hidden');
+
+      const optList = document.getElementById('quiz-options-list');
+      optList.innerHTML = '';
+
+      item.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'choice-btn w-full rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-stone-800 cursor-pointer flex items-start gap-2.5';
+        btn.innerHTML = `<span class="font-bold text-emerald-800">${['ก.', 'ข.', 'ค.', 'ง.'][idx]}</span><span>${optText}</span>`;
+        btn.onclick = () => selectQuizAnswer(idx, btn);
+        optList.appendChild(btn);
+      });
+    }
+
+    function selectQuizAnswer(chosenIdx, clickedBtn) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+
+      const item = QUIZ_QUESTIONS[quizIndex];
+      const allBtns = document.querySelectorAll('#quiz-options-list button');
+      allBtns.forEach((b, i) => {
+        b.disabled = true;
+        if (i === item.answer) {
+          b.classList.add('correct');
+        } else if (i === chosenIdx && chosenIdx !== item.answer) {
+          b.classList.add('wrong');
+        }
+      });
+
+      const isCorrect = chosenIdx === item.answer;
+      if (isCorrect) {
+        quizScore++;
+        document.getElementById('quiz-score-badge').textContent = `คะแนน: ${quizScore} / ${QUIZ_QUESTIONS.length}`;
+      }
+
+      const expBox = document.getElementById('quiz-explanation-box');
+      expBox.classList.remove('hidden');
+      expBox.className = isCorrect
+        ? 'rounded-xl p-3.5 text-xs space-y-1 border border-emerald-400 bg-emerald-50 text-emerald-950'
+        : 'rounded-xl p-3.5 text-xs space-y-1 border border-red-300 bg-red-50 text-red-950';
+
+      expBox.innerHTML = `
+        <div class="font-bold">${isCorrect ? '✅ คำตอบถูกต้อง!' : '❌ ยังไม่ถูกต้อง — ดูเฉลยหลักฟิกฮ์ด้านล่าง'}</div>
+        <p class="leading-relaxed">${item.explanation}</p>
+      `;
+
+      const nextBtn = document.getElementById('quiz-next-btn');
+      nextBtn.textContent = quizIndex < QUIZ_QUESTIONS.length - 1 ? 'ข้อถัดไป →' : 'ดูสรุปผลการทดลอง →';
+      nextBtn.classList.remove('hidden');
+    }
+
+    function nextQuizQuestion() {
+      if (quizIndex < QUIZ_QUESTIONS.length - 1) {
+        quizIndex++;
+        renderQuizQuestion();
+      } else {
+        showQuizSummary();
+      }
+    }
+
+    function showQuizSummary() {
+      document.getElementById('quiz-active-area').classList.add('hidden');
+      const sumArea = document.getElementById('quiz-summary-area');
+      sumArea.classList.remove('hidden');
+
+      document.getElementById('final-score-circle').textContent = `${quizScore}/${QUIZ_QUESTIONS.length}`;
+
+      let msg = '';
+      if (quizScore === 5) {
+        msg = 'ยอดเยี่ยมมาก! คุณเข้าใจเงื่อนไข การนับรอบปี การประเมินราคา และกฎการจ่ายซะกาตสินค้าค้าขายตามมัซฮับอัช-ชาฟิอีย์อย่างแม่นยำครบถ้วน';
+      } else if (quizScore >= 3) {
+        msg = 'ทำได้ดีมาก! คุณเข้าใจหลักการสำคัญส่วนใหญ่แล้ว สามารถทบทวนรายละเอียดเพิ่มเติมในสถานีที่ 1–3 เพื่อความแม่นยำยิ่งขึ้น';
+      } else {
+        msg = 'แนะนำให้ลองกลับไปสำรวจวัตถุ 3D ในสถานีที่ 1 และทดลองคัดกรองเงื่อนไขในสถานีที่ 2–3 แล้วกลับมาพิชิตภารกิจอีกครั้ง';
+      }
+      document.getElementById('final-summary-desc').textContent = msg;
+    }
+
+    function restartQuiz() {
+      quizIndex = 0;
+      quizScore = 0;
+      document.getElementById('quiz-summary-area').classList.add('hidden');
+      document.getElementById('quiz-active-area').classList.remove('hidden');
+      renderQuizQuestion();
+    }
+
+    // =========================================================================
+    // 5. INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderExploreCard('goods');
+      updateSimulator();
+      renderQuizQuestion();
+      init3DLab();
+    });
+  </script>
+</body>
+</html>
